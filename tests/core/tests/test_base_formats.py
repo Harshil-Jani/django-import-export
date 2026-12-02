@@ -1,6 +1,8 @@
 import os
+import re
 import tempfile
 import unittest
+import zipfile
 from io import BytesIO
 from unittest import mock
 
@@ -179,6 +181,34 @@ class XLSXTest(TestCase):
 
         dataset = self.format.create_dataset(xlsx_data.getvalue())
         assert len(dataset) == rows_before + rows_after  # Without empty rows
+
+    def test_xlsx_create_dataset__no_dimension_element(self):
+        """Some writers leave out the ``<dimension>`` element. Short rows must
+        still be padded so that the dataset can be built (#1235).
+        """
+        wb = openpyxl.Workbook()
+        ws = wb.active
+        ws.append(["id", "name", "price"])
+        ws.append([1, "a"])
+        ws.append([2, "b", 3])
+        xlsx_data = BytesIO()
+        wb.save(xlsx_data)
+
+        # rewrite the sheet without its <dimension> element
+        sheet = "xl/worksheets/sheet1.xml"
+        out = BytesIO()
+        with zipfile.ZipFile(BytesIO(xlsx_data.getvalue())) as src:
+            with zipfile.ZipFile(out, "w") as dst:
+                for item in src.infolist():
+                    content = src.read(item.filename)
+                    if item.filename == sheet:
+                        content = re.sub(rb"<dimension[^>]*/>", b"", content)
+                        self.assertNotIn(b"<dimension", content)
+                    dst.writestr(item, content)
+
+        dataset = self.format.create_dataset(out.getvalue())
+        self.assertEqual(["id", "name", "price"], dataset.headers)
+        self.assertEqual([(1, "a", None), (2, "b", 3)], list(dataset))
 
 
 class ODSTest(TestCase):

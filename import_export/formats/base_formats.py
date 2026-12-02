@@ -237,6 +237,11 @@ class XLSX(TablibFormat):
 
         # obtain generator
         rows = sheet.rows
+        if sheet.max_column is None:
+            # The file has no <dimension> element, so openpyxl does not pad
+            # short rows and tablib rejects them (#1235). Find the width first.
+            max_col = max((len(row) for row in sheet.rows), default=None)
+            rows = sheet.iter_rows(max_col=max_col)
         dataset.headers = [cell.value for cell in next(rows)]
 
         ignore_blanks = getattr(
