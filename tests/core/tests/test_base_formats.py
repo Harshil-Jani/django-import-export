@@ -180,6 +180,14 @@ class XLSXTest(TestCase):
         dataset = self.format.create_dataset(xlsx_data.getvalue())
         assert len(dataset) == rows_before + rows_after  # Without empty rows
 
+    def test_xlsx_create_dataset__empty_file(self):
+        """An xlsx file with no rows gives an empty dataset, as CSV does."""
+        xlsx_data = BytesIO()
+        openpyxl.Workbook().save(xlsx_data)
+
+        dataset = self.format.create_dataset(xlsx_data.getvalue())
+        self.assertEqual(0, len(dataset))
+
 
 class ODSTest(TestCase):
     def setUp(self):

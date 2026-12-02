@@ -237,7 +237,7 @@ class XLSX(TablibFormat):
 
         # obtain generator
         rows = sheet.rows
-        dataset.headers = [cell.value for cell in next(rows)]
+        dataset.headers = [cell.value for cell in next(rows, ())]
 
         ignore_blanks = getattr(
             settings, "IMPORT_EXPORT_IMPORT_IGNORE_BLANK_LINES", False
